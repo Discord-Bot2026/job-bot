@@ -13,7 +13,8 @@ public final class PostingEmbeds {
     }
 
     public static MessageEmbed toEmbed(JobPosting p) {
-        String deadline = p.getDeadline() == null ? "상시" : p.getDeadline().toString();
+        String noDeadline = "공모전".equals(p.getJobType()) ? "원문 확인" : "상시";
+        String deadline = p.getDeadline() == null ? noDeadline : p.getDeadline().toString();
         String category = p.getCategory() == null ? "기타" : p.getCategory();
         String region = p.getRegion() == null ? "지역 미상" : p.getRegion();
         String jobType = p.getJobType() == null ? "-" : p.getJobType();

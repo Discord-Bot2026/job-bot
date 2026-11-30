@@ -20,26 +20,33 @@ public class NotificationService {
     private static final int EMBEDS_PER_MESSAGE = 10; // 디스코드 한도
     private static final int MAX_DEADLINE_ALERT = 30; // 마감 임박 알림 한 번에 보여 줄 최대 건수
     private static final String INTERN = "인턴";
+    private static final String CONTEST = "공모전";
 
     private final JDA jda;
     private final String newInternChannelId;
     private final String newJobChannelId;
     private final String deadlineChannelId;
+    private final String contestChannelId;
 
     public NotificationService(JDA jda,
                                @Value("${discord.channels.new-intern:}") String newInternChannelId,
                                @Value("${discord.channels.new-job:}") String newJobChannelId,
-                               @Value("${discord.channels.deadline:}") String deadlineChannelId) {
+                               @Value("${discord.channels.deadline:}") String deadlineChannelId,
+                               @Value("${discord.channels.contest:}") String contestChannelId) {
         this.jda = jda;
         this.newInternChannelId = newInternChannelId;
         this.newJobChannelId = newJobChannelId;
         this.deadlineChannelId = deadlineChannelId;
+        this.contestChannelId = contestChannelId;
     }
 
     public void notifyNew(List<JobPosting> postings) {
         List<JobPosting> interns = postings.stream().filter(p -> INTERN.equals(p.getJobType())).toList();
-        List<JobPosting> others = postings.stream().filter(p -> !INTERN.equals(p.getJobType())).toList();
+        List<JobPosting> contests = postings.stream().filter(p -> CONTEST.equals(p.getJobType())).toList();
+        List<JobPosting> others = postings.stream()
+                .filter(p -> !INTERN.equals(p.getJobType()) && !CONTEST.equals(p.getJobType())).toList();
         send(newInternChannelId, "CHANNEL_NEW_INTERN", "새 인턴 공고 " + interns.size() + "건", interns);
+        send(contestChannelId, "CHANNEL_CONTEST", "새 공모전 " + contests.size() + "건", contests);
         send(newJobChannelId, "CHANNEL_NEW_JOB", "새 채용 공고 " + others.size() + "건", others);
     }
 

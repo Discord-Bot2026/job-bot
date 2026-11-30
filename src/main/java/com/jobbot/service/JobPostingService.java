@@ -1,10 +1,12 @@
 package com.jobbot.service;
 
+import com.jobbot.ContestFields;
 import com.jobbot.JobCategories;
 import com.jobbot.JobTypes;
 import com.jobbot.Regions;
 import com.jobbot.domain.JobPosting;
 import com.jobbot.domain.JobPostingRepository;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -79,20 +81,35 @@ public class JobPostingService {
         return added;
     }
 
+    /** 마감되지 않은 공모전을 최신순으로 한 페이지씩 돌려준다. 분야는 공모전이 가진 여러 분야 중 하나만 맞아도 된다. */
+    @Transactional(readOnly = true)
+    public Page<JobPosting> findRecentContests(String field, int pageIndex, int size) {
+        LocalDate today = LocalDate.now();
+        Specification<JobPosting> spec = (root, query, cb) -> cb.equal(root.get("jobType"), JobTypes.CONTEST);
+        spec = spec.and((root, query, cb) -> cb.or(
+                cb.isNull(root.get("deadline")),
+                cb.greaterThanOrEqualTo(root.<LocalDate>get("deadline"), today)));
+        if (!ContestFields.ALL_FIELDS.equals(field)) {
+            spec = spec.and((root, query, cb) -> cb.like(root.<String>get("category"), "%" + field + "%"));
+        }
+        Pageable page = PageRequest.of(Math.max(0, pageIndex), size, Sort.by(Sort.Direction.DESC, "id"));
+        return repository.findAll(spec, page);
+    }
+
     /**
-     * 마감되지 않은 공고를 최신순으로 limit건 돌려준다.
+     * 마감되지 않은 공고를 최신순으로 한 페이지(size건)씩 돌려준다.
      * 지역·직무는 "전국"·"전체"이면 조건에서 제외하고, 지역은 여러 시·도가 쉼표로 저장된 경우와
      * 전국 공고도 함께 찾는다.
      */
     @Transactional(readOnly = true)
-    public List<JobPosting> findRecent(String jobType, String region, String category, int limit) {
+    public Page<JobPosting> findRecent(String jobType, String region, String category, int pageIndex, int size) {
         LocalDate today = LocalDate.now();
         Specification<JobPosting> spec = (root, query, cb) -> cb.conjunction();
         if (JobTypes.ALL_TYPES.equals(jobType)) {
-            // 종류를 고르지 않으면 인턴은 뺀다. 인턴은 /인턴으로 본다.
+            // 종류를 고르지 않으면 인턴과 공모전은 뺀다. 각각 /인턴, /공모전으로 본다.
             spec = spec.and((root, query, cb) -> cb.or(
                     cb.isNull(root.get("jobType")),
-                    cb.notEqual(root.get("jobType"), "인턴")));
+                    cb.not(root.get("jobType").in(JobTypes.INTERN, JobTypes.CONTEST))));
         } else {
             spec = spec.and((root, query, cb) -> cb.equal(root.get("jobType"), jobType));
         }
@@ -107,7 +124,7 @@ public class JobPostingService {
         if (!JobCategories.ALL_CATEGORIES.equals(category)) {
             spec = spec.and((root, query, cb) -> cb.equal(root.get("category"), category));
         }
-        Pageable page = PageRequest.of(0, limit, Sort.by(Sort.Direction.DESC, "id"));
-        return repository.findAll(spec, page).getContent();
+        Pageable page = PageRequest.of(Math.max(0, pageIndex), size, Sort.by(Sort.Direction.DESC, "id"));
+        return repository.findAll(spec, page);
     }
 }

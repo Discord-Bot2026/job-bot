@@ -18,10 +18,17 @@ discord:
     new-intern: ${CHANNEL_NEW_INTERN:}
     new-job: ${CHANNEL_NEW_JOB:}
     deadline: ${CHANNEL_DEADLINE:}
+    contest: ${CHANNEL_CONTEST:}
 
 public-job:
   # 공공데이터포털 인사혁신처 공공취업정보 인증키 (비어 있으면 수집하지 않음)
   service-key: ${PUBLIC_JOB_SERVICE_KEY:}
+
+contest:
+  # 위비티 목록 수집 설정. 서버에 부담을 주지 않도록 보수적으로 둔다.
+  pages: 2                  # 목록 페이지 수 (최대 5)
+  request-delay-ms: 1500    # 페이지 요청 사이 간격 (1000 미만으로는 내려가지 않음)
+  min-interval-hours: 12    # 이 시간 안에는 다시 접속하지 않음
 
 alert:
   # 마감 임박 알림 시각(초 분 시 일 월 요일, 한국 시간). 기본 매일 09:00. 테스트할 때는 "0 * * * * *"(매분)으로.
